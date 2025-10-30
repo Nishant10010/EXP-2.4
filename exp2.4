@@ -1,0 +1,306 @@
+import java.sql.*;
+import java.util.*;
+
+class DBConnection {
+    private static final String URL = "jdbc:mysql://localhost:3306/nimbusdb";
+    private static final String USER = "root";
+    private static final String PASSWORD = "yourpassword";
+
+    public static Connection getConnection() throws SQLException {
+        return DriverManager.getConnection(URL, USER, PASSWORD);
+    }
+}
+
+class Employee {
+    int empID;
+    String name;
+    double salary;
+
+    Employee(int empID, String name, double salary) {
+        this.empID = empID;
+        this.name = name;
+        this.salary = salary;
+    }
+
+    @Override
+    public String toString() {
+        return empID + " | " + name + " | " + salary;
+    }
+}
+
+class EmployeeDAO {
+    public void fetchAllEmployees() {
+        String query = "SELECT EmpID, Name, Salary FROM Employee";
+        try (Connection con = DBConnection.getConnection();
+             Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery(query)) {
+            System.out.println("\nEmployee Table Data:");
+            while (rs.next()) {
+                System.out.printf("%d | %s | %.2f%n",
+                        rs.getInt("EmpID"),
+                        rs.getString("Name"),
+                        rs.getDouble("Salary"));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+}
+
+class Product {
+    int productID;
+    String productName;
+    double price;
+    int quantity;
+
+    Product(int productID, String productName, double price, int quantity) {
+        this.productID = productID;
+        this.productName = productName;
+        this.price = price;
+        this.quantity = quantity;
+    }
+}
+
+class ProductDAO {
+    public void createProduct(Product p) {
+        String sql = "INSERT INTO Product(ProductID, ProductName, Price, Quantity) VALUES(?, ?, ?, ?)";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, p.productID);
+            ps.setString(2, p.productName);
+            ps.setDouble(3, p.price);
+            ps.setInt(4, p.quantity);
+            ps.executeUpdate();
+            System.out.println("Product added successfully!");
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void readProducts() {
+        String sql = "SELECT * FROM Product";
+        try (Connection con = DBConnection.getConnection();
+             Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            System.out.println("\nProduct Table Data:");
+            while (rs.next()) {
+                System.out.printf("%d | %s | %.2f | %d%n",
+                        rs.getInt("ProductID"),
+                        rs.getString("ProductName"),
+                        rs.getDouble("Price"),
+                        rs.getInt("Quantity"));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void updateProduct(int id, double newPrice, int newQty) {
+        String sql = "UPDATE Product SET Price=?, Quantity=? WHERE ProductID=?";
+        try (Connection con = DBConnection.getConnection()) {
+            con.setAutoCommit(false);
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setDouble(1, newPrice);
+                ps.setInt(2, newQty);
+                ps.setInt(3, id);
+                int updated = ps.executeUpdate();
+                if (updated > 0) {
+                    con.commit();
+                    System.out.println("Product updated successfully!");
+                } else {
+                    con.rollback();
+                    System.out.println("No product found with that ID!");
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void deleteProduct(int id) {
+        String sql = "DELETE FROM Product WHERE ProductID=?";
+        try (Connection con = DBConnection.getConnection()) {
+            con.setAutoCommit(false);
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setInt(1, id);
+                int deleted = ps.executeUpdate();
+                if (deleted > 0) {
+                    con.commit();
+                    System.out.println("Product deleted successfully!");
+                } else {
+                    con.rollback();
+                    System.out.println("No product found with that ID!");
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+}
+
+class Student {
+    int studentID;
+    String name;
+    String department;
+    double marks;
+
+    Student(int studentID, String name, String department, double marks) {
+        this.studentID = studentID;
+        this.name = name;
+        this.department = department;
+        this.marks = marks;
+    }
+
+    @Override
+    public String toString() {
+        return studentID + " | " + name + " | " + department + " | " + marks;
+    }
+}
+
+class StudentDAO {
+    public void addStudent(Student s) {
+        String sql = "INSERT INTO Student(StudentID, Name, Department, Marks) VALUES(?, ?, ?, ?)";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, s.studentID);
+            ps.setString(2, s.name);
+            ps.setString(3, s.department);
+            ps.setDouble(4, s.marks);
+            ps.executeUpdate();
+            System.out.println("Student added successfully!");
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void viewStudents() {
+        String sql = "SELECT * FROM Student";
+        try (Connection con = DBConnection.getConnection();
+             Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            System.out.println("\nStudent Records:");
+            while (rs.next()) {
+                System.out.printf("%d | %s | %s | %.2f%n",
+                        rs.getInt("StudentID"),
+                        rs.getString("Name"),
+                        rs.getString("Department"),
+                        rs.getDouble("Marks"));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void updateStudent(int id, double newMarks) {
+        String sql = "UPDATE Student SET Marks=? WHERE StudentID=?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setDouble(1, newMarks);
+            ps.setInt(2, id);
+            int rows = ps.executeUpdate();
+            System.out.println(rows > 0 ? "Student updated!" : "No student found!");
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void deleteStudent(int id) {
+        String sql = "DELETE FROM Student WHERE StudentID=?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            int rows = ps.executeUpdate();
+            System.out.println(rows > 0 ? "Student deleted!" : "No student found!");
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+}
+
+public class JDBCMVCWorkshop {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        EmployeeDAO employeeDAO = new EmployeeDAO();
+        ProductDAO productDAO = new ProductDAO();
+        StudentDAO studentDAO = new StudentDAO();
+
+        while (true) {
+            System.out.println("\n===== JDBC APPLICATION MENU =====");
+            System.out.println("1. Fetch Employees (Part A)");
+            System.out.println("2. Product CRUD Operations (Part B)");
+            System.out.println("3. Student Management (Part C)");
+            System.out.println("4. Exit");
+            System.out.print("Enter your choice: ");
+            int choice = sc.nextInt();
+
+            switch (choice) {
+                case 1 -> employeeDAO.fetchAllEmployees();
+                case 2 -> {
+                    System.out.println("\n1. Add Product\n2. View Products\n3. Update Product\n4. Delete Product");
+                    int pch = sc.nextInt();
+                    switch (pch) {
+                        case 1 -> {
+                            System.out.print("Enter ID, Name, Price, Quantity: ");
+                            Product p = new Product(sc.nextInt(), sc.next(), sc.nextDouble(), sc.nextInt());
+                            productDAO.createProduct(p);
+                        }
+                        case 2 -> productDAO.readProducts();
+                        case 3 -> {
+                            System.out.print("Enter Product ID, New Price, New Quantity: ");
+                            productDAO.updateProduct(sc.nextInt(), sc.nextDouble(), sc.nextInt());
+                        }
+                        case 4 -> {
+                            System.out.print("Enter Product ID to Delete: ");
+                            productDAO.deleteProduct(sc.nextInt());
+                        }
+                    }
+                }
+                case 3 -> {
+                    System.out.println("\n1. Add Student\n2. View Students\n3. Update Student\n4. Delete Student");
+                    int sch = sc.nextInt();
+                    switch (sch) {
+                        case 1 -> {
+                            System.out.print("Enter ID, Name, Department, Marks: ");
+                            Student s = new Student(sc.nextInt(), sc.next(), sc.next(), sc.nextDouble());
+                            studentDAO.addStudent(s);
+                        }
+                        case 2 -> studentDAO.viewStudents();
+                        case 3 -> {
+                            System.out.print("Enter Student ID and New Marks: ");
+                            studentDAO.updateStudent(sc.nextInt(), sc.nextDouble());
+                        }
+                        case 4 -> {
+                            System.out.print("Enter Student ID to Delete: ");
+                            studentDAO.deleteStudent(sc.nextInt());
+                        }
+                    }
+                }
+                case 4 -> {
+                    System.out.println("Exiting...");
+                    sc.close();
+                    return;
+                }
+                default -> System.out.println("Invalid choice!");
+            }
+        }
+    }
+}
+AND MY SQL CODE                                                                   CREATE TABLE Employee (
+    EmpID INT PRIMARY KEY,
+    Name VARCHAR(50),
+    Salary DOUBLE
+);
+
+CREATE TABLE Product (
+    ProductID INT PRIMARY KEY,
+    ProductName VARCHAR(50),
+    Price DOUBLE,
+    Quantity INT
+);
+
+CREATE TABLE Student (
+    StudentID INT PRIMARY KEY,
+    Name VARCHAR(50),
+    Department VARCHAR(50),
+    Marks DOUBLE
+);
